@@ -116,7 +116,7 @@ window.BENNY_API="https://benny-api.aiwyuiy.workers.dev";   // <-- edit this lin
 (function(){
   if(window.claude)return;var API=window.BENNY_API;
   function adm(){try{return sessionStorage.getItem("bAdm")||""}catch(e){return""}}
-  if(location.hash==="#admin"){var tk=prompt("Admin token");if(tk){try{sessionStorage.setItem("bAdm",tk)}catch(e){}}location.hash="";location.reload()}
+  
   async function api(p,o){var h={"content-type":"application/json"},a=adm();if(a)h.authorization="Bearer "+a;
     var r=await fetch(API+p,Object.assign({headers:h},o||{}));if(!r.ok)throw new Error(String(r.status));return r.json()}
   var impl={
@@ -124,7 +124,7 @@ window.BENNY_API="https://benny-api.aiwyuiy.workers.dev";   // <-- edit this lin
       if(mod)body={text:m.split("\n\nText: ").slice(1).join("\n\nText: ")};else body={q:m.split("\n\nVisitor: ").slice(1).join("\n\nVisitor: "),lang:document.documentElement.lang};
       var j=await api(mod?"/moderate":"/chat",{method:"POST",body:JSON.stringify(body)}),txt=mod?(j.ok?"OK":"NO"):j.text;
       if(opts&&opts.onText)opts.onText({text:txt});return{text:txt}}},
-    user:async function(){return{isOwner:async function(){if(!adm())return false;try{await api("/admin/ping");return true}catch(e){return false}}}},
+    user:async function(){return{isOwner:async function(){if(!adm())return false;try{await api("/admin/ping");return true}catch(e){try{sessionStorage.removeItem("bAdm")}catch(_){}return false}}}},
     db:async function(){var subs=[],started=false;
       async function pull(){var j=await api("/lessons");subs.forEach(function(f){f(j.items)})}
       return{collection:function(){return{
@@ -145,6 +145,19 @@ window.BENNY_API="https://benny-api.aiwyuiy.workers.dev";   // <-- edit this lin
         stop:async function(){if(rec)rec.stop()},active:function(){return false},
         onPartial:function(f){P.push(f);return function(){}},onFinal:function(f){F.push(f);return function(){}},onState:function(f){S.push(f);return function(){}}}}};
   window.claude={use:async function(n){if(!impl[n])throw new Error("unavailable");return impl[n]()}};
+})();
+</script>
+<script>
+/* hidden owner entry: tap the "Benny" logo 7 times within 4 seconds */
+(function(){var n=0,t0=0,lg=document.querySelector(".logo");if(!lg)return;
+  lg.addEventListener("click",function(){var now=Date.now();if(now-t0>4000)n=0;t0=now;if(++n>=7){n=0;ask()}});
+  function ask(){if(document.getElementById("admBox"))return;var d=document.createElement("div");d.id="admBox";d.style.cssText="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.6);display:grid;place-items:center";
+    var c=document.createElement("div");c.style.cssText="background:#fff;color:#14183a;border-radius:18px;padding:18px;width:min(340px,90vw);font:800 1rem sans-serif";
+    var i=document.createElement("input");i.type="password";i.autocomplete="off";i.placeholder="Owner token";i.style.cssText="width:100%;padding:10px;border:2px solid #dfe2ff;border-radius:12px;font:inherit;margin:8px 0";
+    var ok=document.createElement("button"),no=document.createElement("button");ok.textContent="OK";no.textContent="✕";
+    [ok,no].forEach(function(b){b.style.cssText="padding:9px 18px;border:0;border-radius:99px;margin-inline-end:8px;cursor:pointer;font:inherit;background:#eceeff"});ok.style.background="#ff6b94";ok.style.color="#fff";
+    ok.onclick=function(){try{sessionStorage.setItem("bAdm",i.value)}catch(e){}location.reload()};no.onclick=function(){d.remove()};i.onkeydown=function(e){if(e.key==="Enter")ok.click()};
+    c.appendChild(document.createTextNode("🔐"));c.appendChild(i);c.appendChild(ok);c.appendChild(no);d.appendChild(c);document.body.appendChild(d);i.focus()}
 })();
 </script>
 <script>
